@@ -326,22 +326,22 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
 (function (raiz) {
   'use strict';
 
-  var RUBROS_DIARIOS = ['Alimentación', 'Transporte local / Uber', 'Desayuno Disney'];
+  var RUBROS_DIARIOS = ['Alimentación', 'Transporte local / Uber'];
   var RUBRO_COMPRAS = 'Compras / Outlets';
   var PERSONAS_COMPRAS = ['Mamá', 'Papá', 'Ari'];
   var DIAS_SEMANA = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
   var PLAN = {
-    '2027-01-18': 'Llegada',
-    '2027-01-19': 'Universal Studios',
+    '2027-01-18': 'Llegada (noche)',
+    '2027-01-19': 'Walmart + Universal Studios',
     '2027-01-20': 'Epic Universe',
-    '2027-01-21': 'Islands of Adventure',
-    '2027-01-22': 'Magic Kingdom + Cirque',
-    '2027-01-23': 'Outlets + Disney Springs',
+    '2027-01-21': 'Islands of Adventure (tarde)',
+    '2027-01-22': 'Vineland Outlets + Cirque',
+    '2027-01-23': 'Magic Kingdom',
     '2027-01-24': 'Descanso',
-    '2027-01-25': 'Islands of Adventure',
-    '2027-01-26': 'Universal Studios',
+    '2027-01-25': 'Compras I-Drive',
+    '2027-01-26': 'Universal + IOA',
     '2027-01-27': 'Epic Universe',
-    '2027-01-28': 'Compras + NBA',
+    '2027-01-28': 'Empacar + NBA',
     '2027-01-29': 'Regreso'
   };
 
@@ -546,7 +546,7 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
     { id: 'Otro', ic: '➕', rubro: '', kw: [] }
   ];
   // Rubros que se usan durante el viaje. Los ya pagados (Universal, vuelos, Disney, Cirque, NBA) no se ofrecen.
-  var RUBROS_VIAJE = ['Alimentación', 'Desayuno Disney', 'Transporte local / Uber', 'Compras / Outlets', 'Extras / souvenirs / equipaje', 'Fondo de imprevistos'];
+  var RUBROS_VIAJE = ['Alimentación', 'Transporte local / Uber', 'Compras / Outlets', 'Extras / souvenirs / equipaje', 'Fondo de imprevistos'];
   // Nombre corto y dibujo para mostrar cada rubro en botones.
   var RUBRO_CORTO = {
     'Alimentación': { ic: '🍽️', t: 'Comida y súper' },
@@ -758,7 +758,7 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
         '<div class="grid3"><div class="dato"><span>Cupo hoy</span><b>' + dinero(H.cupo) + '</b></div>' +
         '<div class="dato"><span>Gastado hoy</span><b>' + dinero(H.gastado) + '</b></div>' +
         '<div class="dato"><span>Todo hoy</span><b>' + dinero(H.total) + '</b></div></div>' +
-        '<div class="sub" style="margin-top:8px">El cupo se recalcula cada día con lo que queda de Alimentación, Uber y Desayuno Disney entre los ' + H.diasRestantes + ' días que faltan.</div></div>';
+        '<div class="sub" style="margin-top:8px">El cupo se recalcula cada día con lo que queda de Alimentación y Uber entre los ' + H.diasRestantes + ' días que faltan.</div></div>';
     } else {
       var hoy = hoyIso(), lleg = cfg.llegada || '2027-01-18';
       if (hoy < lleg) {
