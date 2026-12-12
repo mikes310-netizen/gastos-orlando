@@ -176,6 +176,11 @@ details.mas{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:pointer;padding:6px 0}
 .pin .btn{flex:0 0 auto;padding:14px;font-size:17px}
 
+.rubros-btn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+.rubros-btn button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 8px;font:inherit;font-size:14px;display:flex;align-items:center;gap:8px;color:var(--ink);text-align:left}
+.rubros-btn button .e{font-size:22px}
+.rubros-btn button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -271,7 +276,8 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
       <button type="button" data-v="Ari">Ari</button>
     </div>
     <p class="se-carga">Se carga a: <b id="f-rubro-txt">Alimentación</b> <button type="button" id="f-rubro-cambiar" class="enlace">Cambiar</button></p>
-    <select id="f-rubro-sel" class="oculto" aria-label="Rubro del presupuesto"></select>
+    <select id="f-rubro-sel" class="oculto" aria-hidden="true" tabindex="-1"></select>
+    <div id="f-rubros" class="rubros-btn oculto"></div>
     <details class="mas">
       <summary>Más detalles (fecha, se debe, medio de pago, notas)</summary>
       <div class="dos">
@@ -541,6 +547,16 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
   ];
   // Rubros que se usan durante el viaje. Los ya pagados (Universal, vuelos, Disney, Cirque, NBA) no se ofrecen.
   var RUBROS_VIAJE = ['Alimentación', 'Desayuno Disney', 'Transporte local / Uber', 'Compras / Outlets', 'Extras / souvenirs / equipaje', 'Fondo de imprevistos'];
+  // Nombre corto y dibujo para mostrar cada rubro en botones.
+  var RUBRO_CORTO = {
+    'Alimentación': { ic: '🍽️', t: 'Comida y súper' },
+    'Desayuno Disney': { ic: '🥞', t: 'Desayuno Disney' },
+    'Transporte local / Uber': { ic: '🚕', t: 'Transporte' },
+    'Compras / Outlets': { ic: '🛍️', t: 'Compras' },
+    'Extras / souvenirs / equipaje': { ic: '🎁', t: 'Souvenirs y equipaje' },
+    'Fondo de imprevistos': { ic: '⚠️', t: 'Imprevistos y propinas' }
+  };
+  function rubroCorto(nombre) { return RUBRO_CORTO[nombre] || { ic: '📁', t: nombre }; }
   function categoria(id) { return CATEGORIAS.filter(function (c) { return c.id === id; })[0] || null; }
 
   function sinTildes(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -587,7 +603,7 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
     return res;
   }
 
-  var API = { CATEGORIAS: CATEGORIAS, RUBROS_VIAJE: RUBROS_VIAJE, categoria: categoria, interpretarDictado: interpretarDictado, compraTienda: compraTienda, calcular: calcular, nivel: nivel, aplicarPendientes: aplicarPendientes, r2: r2, sumarDias: sumarDias, diasEntre: diasEntre, etiquetaDia: etiquetaDia, PLAN: PLAN, RUBRO_COMPRAS: RUBRO_COMPRAS, PERSONAS_COMPRAS: PERSONAS_COMPRAS };
+  var API = { rubroCorto: rubroCorto, CATEGORIAS: CATEGORIAS, RUBROS_VIAJE: RUBROS_VIAJE, categoria: categoria, interpretarDictado: interpretarDictado, compraTienda: compraTienda, calcular: calcular, nivel: nivel, aplicarPendientes: aplicarPendientes, r2: r2, sumarDias: sumarDias, diasEntre: diasEntre, etiquetaDia: etiquetaDia, PLAN: PLAN, RUBRO_COMPRAS: RUBRO_COMPRAS, PERSONAS_COMPRAS: PERSONAS_COMPRAS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   raiz.CALC = API;
 })(typeof window !== 'undefined' ? window : this);
@@ -941,8 +957,12 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
     var visibles = d.rubros.filter(function (r) { return C.RUBROS_VIAJE.indexOf(r.nombre) >= 0 || r.nombre === form.rubro; });
     if (!visibles.length) visibles = d.rubros;
     $('#f-rubro-sel').innerHTML = visibles.map(function (r) { return '<option' + (r.nombre === form.rubro ? ' selected' : '') + '>' + esc(r.nombre) + '</option>'; }).join('');
-    $('#f-rubro-sel').classList.add('oculto');
-    $('#f-rubro-txt').textContent = form.rubro;
+    $('#f-rubros').innerHTML = visibles.map(function (r) {
+      var c = C.rubroCorto(r.nombre);
+      return '<button type="button" data-r="' + esc(r.nombre) + '"><span class="e">' + c.ic + '</span>' + esc(c.t) + '</button>';
+    }).join('');
+    $('#f-rubros').classList.add('oculto');
+    mostrarRubro(form.rubro);
     var det = $('details.mas'); if (det) det.open = !!(mov && (mov.estado === 'Por pagar' || mov.notas));
     form.categoria = form.categoria || '';
     $('#f-voz').value = '';
@@ -1095,6 +1115,11 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
       sub.classList.remove('oculto');
     } else { sub.innerHTML = ''; sub.classList.add('oculto'); }
   }
+  function mostrarRubro(nombre) {
+    var c = C.rubroCorto(nombre);
+    $('#f-rubro-txt').textContent = c.ic + ' ' + c.t;
+    $$('#f-rubros button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-r') === nombre); });
+  }
   function elegirCategoria(id, desdeDictado) {
     if (!form) return;
     var cat = C.categoria(id);
@@ -1102,13 +1127,13 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
     var autoAntes = !descAntes || C.CATEGORIAS.some(function (c) { return c.id === descAntes || (c.sub || []).indexOf(descAntes) >= 0; });
     form.categoria = id;
     var nombres = ((estado.datos && estado.datos.rubros) || []).map(function (r) { return r.nombre; });
-    if (cat && cat.rubro && nombres.indexOf(cat.rubro) >= 0) { $('#f-rubro-sel').value = cat.rubro; $('#f-rubro-txt').textContent = cat.rubro; }
+    if (cat && cat.rubro && nombres.indexOf(cat.rubro) >= 0) { $('#f-rubro-sel').value = cat.rubro; mostrarRubro(cat.rubro); }
     if (cat && cat.rubro === C.RUBRO_COMPRAS && form.persona === 'Familia' && C.PERSONAS_COMPRAS.indexOf(estado.quien) >= 0) {
       form.persona = estado.quien; segmento('#f-persona', form.persona);
     }
     if (!desdeDictado && autoAntes && id !== 'Otro') $('#f-desc').value = id;
     pintarCategorias();
-    if (id === 'Otro') { $('#f-rubro-sel').classList.remove('oculto'); $('#f-rubro-sel').focus(); }
+    if (id === 'Otro') $('#f-rubros').classList.remove('oculto');
     vistaPrevia();
   }
 
@@ -1309,8 +1334,14 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
       b.addEventListener('click', function () { estado.quien = b.getAttribute('data-v'); segmento('#pin-quien', estado.quien); guardarLocal(); });
     });
     ['#f-monto', '#f-rubro-sel', '#f-fecha', '#f-desc'].forEach(function (s) { $(s).addEventListener('input', vistaPrevia); $(s).addEventListener('change', vistaPrevia); });
-    $('#f-rubro-cambiar').addEventListener('click', function () { $('#f-rubro-sel').classList.toggle('oculto'); });
-    $('#f-rubro-sel').addEventListener('change', function () { $('#f-rubro-txt').textContent = $('#f-rubro-sel').value; });
+    $('#f-rubro-cambiar').addEventListener('click', function () { $('#f-rubros').classList.toggle('oculto'); });
+    $('#f-rubros').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-r]'); if (!b) return;
+      $('#f-rubro-sel').value = b.getAttribute('data-r');
+      mostrarRubro(b.getAttribute('data-r'));
+      $('#f-rubros').classList.add('oculto');
+      vistaPrevia();
+    });
     $('#f-cats').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-c]'); if (b) elegirCategoria(b.getAttribute('data-c'));
     });
