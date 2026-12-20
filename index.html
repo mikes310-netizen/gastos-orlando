@@ -103,7 +103,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink2)
 
 /* Navegación */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs .in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px;width:100%}
+nav.tabs .in{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:560px;width:100%}
 nav.tabs button{border:0;background:transparent;padding:9px 0 10px;font-size:11px;color:var(--ink2);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs button .ic{font-size:20px;line-height:1}
 nav.tabs button.activa{color:var(--brand);font-weight:700}
@@ -211,6 +211,360 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
     <section id="v-rubros" class="vista"></section>
     <section id="v-dias" class="vista"></section>
     <section id="v-movs" class="vista"></section>
+    <section id="v-trad" class="vista">
+<style>
+/* Módulo Traductor · estilos propios (prefijo tr-) */
+body.en-trad #fab{display:none}
+.tr-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#ece8e1;border-radius:14px;padding:4px;margin-bottom:10px}
+.tr-seg button{border:0;border-radius:11px;padding:10px 6px;background:transparent;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.tr-seg button.on{background:#fff;color:var(--brand);box-shadow:var(--shadow)}
+.tr-caja{position:relative}
+.tr-caja textarea{width:100%;min-height:110px;font-size:19px;line-height:1.35;padding:12px 58px 12px 12px;border-radius:14px;border:1px solid var(--line);background:#fff;resize:vertical}
+.tr-mic{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:20px}
+.tr-mic.oyendo{background:var(--exc);animation:trlate 1s infinite}
+@keyframes trlate{50%{transform:scale(1.08)}}
+.tr-frases{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;-webkit-overflow-scrolling:touch}
+.tr-frases button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px}
+.tr-btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700;background:var(--accent);color:#fff;margin-top:10px}
+.tr-btn.sec{background:#fff;color:var(--brand);border:1px solid var(--line);font-size:15px;padding:12px}
+.tr-btn:disabled{opacity:.55}
+.tr-res{font-size:24px;font-weight:700;line-height:1.3;color:var(--brand);word-wrap:break-word}
+.tr-orig{color:var(--ink2);font-size:13px;margin-top:6px}
+.tr-acc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.tr-acc button{border:0;border-radius:12px;padding:10px 4px;background:#f1ede6;font-size:13px;font-weight:600;color:var(--ink)}
+.tr-msg{font-size:13px;color:var(--ink2);margin-top:8px;min-height:1em}
+.tr-msg.mal{color:var(--exc)}
+.tr-foto{width:100%;max-height:220px;object-fit:contain;border-radius:12px;margin-top:10px;background:#f7f5f1}
+.tr-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tr-chips span{background:#e7f1fb;color:#123d66;border-radius:999px;padding:4px 10px;font-size:13px}
+.tr-chips span.alerg{background:var(--exc-bg);color:#7d1d23;font-weight:700}
+.tr-linea{padding:8px 0;border-bottom:1px solid var(--line)}
+.tr-linea:last-child{border-bottom:0}
+.tr-linea b{display:block;font-size:16px}
+.tr-linea small{color:var(--ink2);font-size:12.5px}
+.tr-grande{position:fixed;inset:0;z-index:40;background:#fff;display:flex;flex-direction:column;justify-content:center;padding:28px;text-align:center}
+.tr-grande p{font-size:34px;font-weight:800;line-height:1.25;color:#111;margin:0 0 24px;word-wrap:break-word}
+.tr-grande small{color:var(--ink2);font-size:14px}
+</style>
+
+<h2>Hablar con el dependiente</h2>
+<div class="card">
+  <div class="tr-seg" id="tr-modo">
+    <button type="button" data-m="yo" class="on">Yo pregunto<br><small>español → inglés</small></button>
+    <button type="button" data-m="ellos">Me responden<br><small>inglés → español</small></button>
+  </div>
+  <div class="tr-caja">
+    <textarea id="tr-texto" placeholder="Escriba o dicte en español…" aria-label="Texto a traducir"></textarea>
+    <button id="tr-mic" class="tr-mic oculto" type="button" aria-label="Dictar">🎤</button>
+  </div>
+  <div class="tr-frases" id="tr-frases"></div>
+  <button id="tr-traducir" class="tr-btn" type="button">Traducir y escuchar 🔊</button>
+  <p id="tr-msg" class="tr-msg"></p>
+</div>
+
+<div id="tr-salida" class="card oculto">
+  <div class="sub" id="tr-salida-tit">En inglés</div>
+  <div class="tr-res" id="tr-res"></div>
+  <div class="tr-orig" id="tr-orig"></div>
+  <div class="tr-acc">
+    <button type="button" id="tr-otra">🔊 Otra vez</button>
+    <button type="button" id="tr-lento">🐢 Más lento</button>
+    <button type="button" id="tr-ver">⛶ Mostrar</button>
+  </div>
+</div>
+
+<h2>Escanear menú o etiqueta</h2>
+<div class="card">
+  <div class="sub">Tome una foto del menú. La app lee el texto en inglés y lo muestra traducido, plato por plato.</div>
+  <input id="tr-cam" type="file" accept="image/*" capture="environment" class="oculto">
+  <button id="tr-escanear" class="tr-btn" type="button">📷 Tomar foto del menú</button>
+  <img id="tr-foto" class="tr-foto oculto" alt="Foto del menú">
+  <p id="tr-msg-menu" class="tr-msg"></p>
+  <div id="tr-menu" class="oculto">
+    <div class="sub" style="margin-top:6px">Ingredientes y alérgenos que aparecen</div>
+    <div class="tr-chips" id="tr-chips"></div>
+    <button id="tr-modo-menu" class="tr-btn sec" type="button">Ver también el texto en inglés</button>
+    <div id="tr-lineas" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="tr-grande" class="tr-grande oculto" role="dialog" aria-label="Texto en grande">
+  <p id="tr-grande-txt"></p>
+  <small>Toque la pantalla para cerrar</small>
+</div>
+
+<script>
+(function () {
+  function $(s) { return document.querySelector(s); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pin() { return (window.APP && APP.estado && APP.estado.pin) || ''; }
+
+  var modo = 'yo';          // yo: es→en · ellos: en→es
+  var ultimo = { texto: '', lang: 'en-US' };
+  var verOriginal = false;
+  var menuDatos = null;
+
+  /* ---------- Frases rápidas (funcionan sin señal) ---------- */
+  var FRASES = [
+    ['¿Cuánto cuesta?', 'How much is this?'],
+    ['¿Tiene otra talla?', 'Do you have this in another size?'],
+    ['¿Dónde están los probadores?', 'Where are the fitting rooms?'],
+    ['¿Tiene descuento o cupón?', 'Is there a discount or a coupon for this?'],
+    ['¿Aceptan tarjeta?', 'Do you take credit cards?'],
+    ['¿Cuánto es el total con impuestos?', 'What is the total with tax?'],
+    ['Solo estoy viendo, gracias', 'I am just looking, thank you.'],
+    ['¿Me puede ayudar, por favor?', 'Can you help me, please?']
+  ];
+
+  /* ---------- Voz ---------- */
+  var voces = [];
+  function cargarVoces() { if (window.speechSynthesis) voces = speechSynthesis.getVoices() || []; }
+  if (window.speechSynthesis) { cargarVoces(); speechSynthesis.onvoiceschanged = cargarVoces; }
+
+  function elegirVoz(lang) {
+    var base = lang.slice(0, 2);
+    var exactas = voces.filter(function (v) { return v.lang && v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase(); });
+    var google = exactas.filter(function (v) { return /google/i.test(v.name); });
+    if (google.length) return google[0];
+    if (exactas.length) return exactas[0];
+    var parecidas = voces.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf(base) === 0; });
+    return parecidas[0] || null;
+  }
+
+  function hablar(texto, lang, velocidad) {
+    if (!window.speechSynthesis) { aviso('Este teléfono no permite leer en voz alta. Toque «Mostrar» y enséñele la pantalla.', true); return; }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(texto);
+    u.lang = lang;
+    var v = elegirVoz(lang);
+    if (v) u.voice = v;
+    u.rate = velocidad || 0.95;
+    speechSynthesis.speak(u);
+  }
+
+  /* ---------- Mensajes ---------- */
+  function aviso(t, mal) { var m = $('#tr-msg'); m.textContent = t || ''; m.className = 'tr-msg' + (mal ? ' mal' : ''); }
+  function avisoMenu(t, mal) { var m = $('#tr-msg-menu'); m.textContent = t || ''; m.className = 'tr-msg' + (mal ? ' mal' : ''); }
+
+  function servidor(fn, args, ok, mal) {
+    if (window.API_URL) {
+      fetch(window.API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+        .then(function (r) { if (!r.ok) throw new Error('Sin conexión con el servidor.'); return r.json(); })
+        .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || 'Error del servidor'); ok(j.data); })
+        .catch(function (e) { mal(/Failed to fetch|NetworkError/i.test(String(e && e.message)) ? new Error('Sin conexión con el servidor.') : e); });
+      return;
+    }
+    if (!window.google || !google.script || !google.script.run) { mal(new Error('Sin conexión con el servidor.')); return; }
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(mal);
+    r[fn].apply(r, args);
+  }
+
+  function textoError(e) {
+    var t = (e && e.message) || String(e || '');
+    if (/PIN/i.test(t)) return 'El PIN ya no es válido. Salga y vuelva a entrar desde ⚙︎.';
+    if (/Drive API/i.test(t)) return t;
+    if (/Sin conexión|NetworkError|network/i.test(t)) return 'Sin señal. Las frases rápidas sí funcionan sin internet.';
+    return 'No se pudo traducir: ' + t;
+  }
+
+  /* ---------- Modo ---------- */
+  function ponerModo(m) {
+    modo = m;
+    Array.prototype.forEach.call(document.querySelectorAll('#tr-modo button'), function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); });
+    $('#tr-texto').placeholder = m === 'yo' ? 'Escriba o dicte en español…' : 'Que el dependiente escriba o hable en inglés…';
+    $('#tr-traducir').textContent = m === 'yo' ? 'Traducir y escuchar 🔊' : 'Traducir al español 🔊';
+    $('#tr-frases').style.display = m === 'yo' ? '' : 'none';
+    $('#tr-texto').value = '';
+    aviso('');
+  }
+
+  /* ---------- Traducir ---------- */
+  function mostrarResultado(traducido, original, lang) {
+    ultimo = { texto: traducido, lang: lang };
+    $('#tr-salida-tit').textContent = lang === 'en-US' ? 'En inglés (toque 🔊 o enséñele la pantalla)' : 'En español';
+    $('#tr-res').textContent = traducido;
+    $('#tr-orig').textContent = original ? '«' + original + '»' : '';
+    $('#tr-salida').classList.remove('oculto');
+    hablar(traducido, lang);
+  }
+
+  function traducir() {
+    var texto = $('#tr-texto').value.trim();
+    if (!texto) { aviso('Escriba o dicte primero lo que quiere decir.', true); return; }
+    var origen = modo === 'yo' ? 'es' : 'en';
+    var destino = modo === 'yo' ? 'en' : 'es';
+    var lang = modo === 'yo' ? 'en-US' : 'es-US';
+    var boton = $('#tr-traducir');
+    boton.disabled = true; aviso('Traduciendo…');
+    servidor('traducirTexto', [pin(), texto, origen, destino], function (r) {
+      boton.disabled = false; aviso('');
+      mostrarResultado(r, texto, lang);
+    }, function (e) {
+      boton.disabled = false; aviso(textoError(e), true);
+    });
+  }
+
+  /* ---------- Dictado ---------- */
+  var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, oyendo = false;
+  function dictar() {
+    if (oyendo && rec) { rec.stop(); return; }
+    rec = new Rec();
+    rec.lang = modo === 'yo' ? 'es-CR' : 'en-US';
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    var base = $('#tr-texto').value ? $('#tr-texto').value.trim() + ' ' : '';
+    rec.onresult = function (ev) {
+      var t = '';
+      for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+      $('#tr-texto').value = base + t;
+    };
+    rec.onerror = function (ev) {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        $('#tr-mic').classList.add('oculto');
+        aviso('Aquí no se puede usar el micrófono de la app. Use el 🎤 del teclado para dictar.', true);
+      } else if (ev.error !== 'aborted' && ev.error !== 'no-speech') {
+        aviso('No se entendió el audio. Intente de nuevo o use el 🎤 del teclado.', true);
+      }
+    };
+    rec.onend = function () { oyendo = false; $('#tr-mic').classList.remove('oyendo'); };
+    try { rec.start(); oyendo = true; $('#tr-mic').classList.add('oyendo'); aviso('Escuchando… toque 🎤 otra vez para terminar.'); }
+    catch (e) { aviso('Use el 🎤 del teclado para dictar.', true); }
+  }
+
+  /* ---------- Menú ---------- */
+  // Palabras frecuentes en menús de EE. UU. Las marcadas con true son alérgenos o carnes que conviene notar.
+  var GLOSARIO = [
+    ['peanut', 'maní', true], ['tree nut', 'nueces', true], ['almond', 'almendra', true], ['walnut', 'nuez', true], ['pecan', 'pecana', true],
+    ['shellfish', 'mariscos', true], ['shrimp', 'camarón', true], ['crab', 'cangrejo', true], ['lobster', 'langosta', true], ['clam', 'almeja', true],
+    ['gluten', 'gluten', true], ['wheat', 'trigo', true], ['dairy', 'lácteos', true], ['milk', 'leche', true], ['cheese', 'queso', true],
+    ['butter', 'mantequilla', true], ['cream', 'crema', true], ['egg', 'huevo', true], ['soy', 'soya', true], ['sesame', 'ajonjolí', true],
+    ['pork', 'cerdo', true], ['bacon', 'tocineta', true], ['ham', 'jamón', true], ['sausage', 'salchicha', true], ['spicy', 'picante', true],
+    ['jalapeño', 'jalapeño', true], ['jalapeno', 'jalapeño', true], ['chipotle', 'chipotle', true],
+    ['beef', 'res', false], ['chicken', 'pollo', false], ['turkey', 'pavo', false], ['fish', 'pescado', true], ['salmon', 'salmón', true],
+    ['tuna', 'atún', true], ['brisket', 'pecho de res', false], ['ribs', 'costillas', false], ['steak', 'bistec', false], ['meatball', 'albóndiga', false],
+    ['mushroom', 'hongos', false], ['onion', 'cebolla', false], ['garlic', 'ajo', false], ['avocado', 'aguacate', false], ['pickle', 'pepinillo', false],
+    ['lettuce', 'lechuga', false], ['tomato', 'tomate', false], ['corn', 'maíz', false], ['beans', 'frijoles', false], ['rice', 'arroz', false],
+    ['fries', 'papas fritas', false], ['coleslaw', 'ensalada de repollo', false], ['ranch', 'aderezo ranch', false], ['mayo', 'mayonesa', false],
+    ['honey', 'miel', false], ['chocolate', 'chocolate', false], ['vegan', 'vegano', false], ['vegetarian', 'vegetariano', false],
+    ['gluten-free', 'sin gluten', false], ['kids', 'para niños', false]
+  ];
+
+  function palabrasDetectadas(texto) {
+    var t = ' ' + texto.toLowerCase() + ' ';
+    var vistas = {};
+    var res = [];
+    GLOSARIO.forEach(function (g) {
+      var re = new RegExp('[^a-zñ]' + g[0].replace('-', '\\-') + '(s|es)?[^a-zñ]', 'i');
+      if (re.test(t) && !vistas[g[1]]) { vistas[g[1]] = 1; res.push(g); }
+    });
+    res.sort(function (a, b) { return (b[2] ? 1 : 0) - (a[2] ? 1 : 0); });
+    return res;
+  }
+
+  function pintarMenu() {
+    if (!menuDatos) return;
+    var orig = menuDatos.original.split('\n');
+    var trad = menuDatos.traduccion.split('\n');
+    var parejas = orig.length === trad.length;
+    var html = '';
+    if (parejas) {
+      for (var i = 0; i < trad.length; i++) {
+        if (!trad[i].trim()) continue;
+        html += '<div class="tr-linea"><b>' + esc(trad[i]) + '</b>' + (verOriginal ? '<small>' + esc(orig[i]) + '</small>' : '') + '</div>';
+      }
+    } else {
+      html = '<div class="tr-linea"><b style="white-space:pre-wrap">' + esc(menuDatos.traduccion) + '</b></div>' +
+        (verOriginal ? '<div class="tr-linea"><small style="white-space:pre-wrap">' + esc(menuDatos.original) + '</small></div>' : '');
+    }
+    $('#tr-lineas').innerHTML = html;
+    $('#tr-modo-menu').textContent = verOriginal ? 'Ver solo la traducción' : 'Ver también el texto en inglés';
+  }
+
+  function procesarMenu(r) {
+    if (!r || !r.original) {
+      avisoMenu('No se pudo leer texto en la foto. Acérquese, evite reflejos y que el menú quede derecho.', true);
+      $('#tr-menu').classList.add('oculto');
+      return;
+    }
+    menuDatos = r; verOriginal = false;
+    var pals = palabrasDetectadas(r.original);
+    $('#tr-chips').innerHTML = pals.length
+      ? pals.map(function (g) { return '<span class="' + (g[2] ? 'alerg' : '') + '">' + esc(g[1]) + '</span>'; }).join('')
+      : '<span>No se detectaron ingredientes comunes</span>';
+    avisoMenu(pals.some(function (g) { return g[2]; }) ? 'En rojo: alérgenos, cerdo o picante. Si hay alergias, pregunte siempre al mesero.' : '');
+    $('#tr-menu').classList.remove('oculto');
+    pintarMenu();
+  }
+
+  function reducirFoto(archivo, listo) {
+    var lector = new FileReader();
+    lector.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 1800, w = img.width, h = img.height;
+        if (Math.max(w, h) > max) { var k = max / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        listo(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function () { listo(lector.result); };
+      img.src = lector.result;
+    };
+    lector.readAsDataURL(archivo);
+  }
+
+  function fotoElegida() {
+    var f = $('#tr-cam').files && $('#tr-cam').files[0];
+    if (!f) return;
+    avisoMenu('Preparando la foto…');
+    $('#tr-menu').classList.add('oculto');
+    reducirFoto(f, function (dataUrl) {
+      $('#tr-foto').src = dataUrl; $('#tr-foto').classList.remove('oculto');
+      var partes = dataUrl.split(',');
+      var mime = (partes[0].match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+      avisoMenu('Leyendo y traduciendo el menú… (puede tardar unos 10 segundos)');
+      $('#tr-escanear').disabled = true;
+      servidor('leerMenu', [pin(), partes[1], mime], function (r) {
+        $('#tr-escanear').disabled = false; avisoMenu(''); procesarMenu(r);
+      }, function (e) {
+        $('#tr-escanear').disabled = false; avisoMenu(textoError(e), true);
+      });
+      $('#tr-cam').value = '';
+    });
+  }
+
+  /* ---------- Arranque ---------- */
+  function iniciarTraductor() {
+    $('#tr-frases').innerHTML = FRASES.map(function (f, i) { return '<button type="button" data-i="' + i + '">' + esc(f[0]) + '</button>'; }).join('');
+    $('#tr-frases').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var f = FRASES[+b.getAttribute('data-i')];
+      $('#tr-texto').value = f[0];
+      mostrarResultado(f[1], f[0], 'en-US');
+    });
+    $('#tr-modo').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) ponerModo(b.getAttribute('data-m')); });
+    $('#tr-traducir').addEventListener('click', traducir);
+    $('#tr-otra').addEventListener('click', function () { if (ultimo.texto) hablar(ultimo.texto, ultimo.lang); });
+    $('#tr-lento').addEventListener('click', function () { if (ultimo.texto) hablar(ultimo.texto, ultimo.lang, 0.7); });
+    $('#tr-ver').addEventListener('click', function () { $('#tr-grande-txt').textContent = ultimo.texto; $('#tr-grande').classList.remove('oculto'); });
+    $('#tr-grande').addEventListener('click', function () { $('#tr-grande').classList.add('oculto'); });
+    $('#tr-escanear').addEventListener('click', function () { $('#tr-cam').click(); });
+    $('#tr-cam').addEventListener('change', fotoElegida);
+    $('#tr-modo-menu').addEventListener('click', function () { verOriginal = !verOriginal; pintarMenu(); });
+    if (Rec) { $('#tr-mic').classList.remove('oculto'); $('#tr-mic').addEventListener('click', dictar); }
+
+    // Oculta el botón + de gastos mientras se usa el traductor.
+    Array.prototype.forEach.call(document.querySelectorAll('nav.tabs button'), function (b) {
+      b.addEventListener('click', function () { document.body.classList.toggle('en-trad', b.getAttribute('data-v') === 'trad'); });
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarTraductor); else iniciarTraductor();
+})();
+</script>
+
+    </section>
     <section id="v-calc" class="vista">
       <div class="card calc">
         <label class="campo" for="c-precio">Precio en la etiqueta (US$)</label>
@@ -251,6 +605,7 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
     <button type="button" data-v="rubros"><span class="ic">▤</span>Rubros</button>
     <button type="button" data-v="dias"><span class="ic">▦</span>Días</button>
     <button type="button" data-v="movs"><span class="ic">≡</span>Movimientos</button>
+    <button type="button" data-v="trad"><span class="ic">🗣</span>Traducir</button>
     <button type="button" data-v="calc"><span class="ic">÷</span>Calcular</button>
   </div></nav>
 </div>
