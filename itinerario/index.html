@@ -112,7 +112,7 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink2)
     <div class="err" id="err"></div>
     <div class="err" id="aviso" hidden></div>
     <noscript><div class="err">Este navegador tiene JavaScript apagado. Ábrelo en Chrome.</div></noscript>
-    <div style="opacity:.5;font-size:11px;margin-top:14px">versión mxnvinr7 <span id="paso"></span></div>
+    <div style="opacity:.5;font-size:11px;margin-top:14px">versión my3zyu53 <span id="paso"></span></div>
   </form>
 </div>
 <div class="app" id="app" hidden>
@@ -124,11 +124,13 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink2)
     <section class="vista on" id="vDia"></section>
     <section class="vista" id="vZonas"></section>
     <section class="vista" id="vMas"></section>
+    <section class="vista" id="vCompras"></section>
   </main>
   <nav class="nav">
     <button class="on" data-v="vDia"><b>📅</b>Días</button>
     <button data-v="vZonas"><b>🗺️</b>Zonas</button>
     <button data-v="vMas"><b>☎️</b>Contactos</button>
+    <button data-v="vCompras"><b>🛒</b>Compras</button>
     <a href="../" aria-label="Abrir la app de gastos"><b>💲</b>Gastos</a>
   </nav>
 </div>
@@ -220,7 +222,7 @@ function arrancar(){
   nav.onclick = e => { const b = e.target.closest(".dia"); if (b) verDia(b.dataset.id); };
   document.querySelectorAll(".nav button").forEach(b => b.onclick = () => verVista(b.dataset.v));
   const ini = V.dias.find(d => d.fecha === hoy) || (hoy > "2027-01-29" ? V.dias[V.dias.length-1] : V.dias[0]);
-  pintarZonas(); pintarMas(); verDia(ini.id);
+  pintarZonas(); pintarMas(); pintarCompras(); verDia(ini.id);
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 function verVista(id){
@@ -297,6 +299,18 @@ function pintarZonas(){
   $("#vZonas").innerHTML = h;
 }
 function verZona(id){ verVista("vZonas"); const el = document.getElementById("z-"+id); el && el.scrollIntoView({block:"start"}); }
+const COMPRAS = {"tienda": "Walmart Supercenter #4332 · 8990 Turkey Lake Rd · 6:00 a. m. a 11:59 p. m.", "grupos": [["Agua", [["Great Value Purified Drinking Water, 24 x 16.9 oz", "Agua purificada, 24 botellas de 500 ml", "3.97"], ["Great Value Sugar-Free Classic Variety Pack, 30 sobres", "Saborizante sin azúcar; un sobre por botella", "4.97"]]], ["Lluvia", [["Ozark Trail Clear Emergency Poncho, 2 paquetes de 2", "4 ponchos transparentes, talla única; lluvia y atracciones de agua", "11.92"]]], ["Farmacia", [["Equate Sport Sunscreen SPF 50, 8 oz", "Bloqueador, resiste el agua 80 min", "5.12"], ["Equate Max Strength Pain Relieving Cream, 2.7 oz", "Lidocaína 4 % para pies cansados. Adultos y mayores de 12, máx. 3 veces en 24 h", "5.38"], ["Equate Stomach Relief, 30 tabletas masticables", "Bismuto (como Pepto-Bismol) para malestar estomacal. Adultos y mayores de 12", "3.28"], ["Pepto Kids, 24 tabletas masticables", "Antiácido para niños de 2 a 11 años; dosis por peso según la etiqueta (48–95 lb: 2 tabletas, máx. 6 en 24 h)", "6.00"]]], ["Snacks", [["Nature Valley Crunchy Oats 'n Honey, 2 cajas de 12", "Barras de granola que no se derriten", "5.94"]]], ["Higiene", [["Colgate Cavity Protection, 6 oz", "Pasta de dientes con flúor", "1.97"], ["Colgate Extra Clean, 4 cepillos medianos", "Cepillos de dientes", "2.96"], ["Gillette Sensor3, 4 rastrillos", "Rastrillos desechables para la barba", "6.97"], ["Suave Silk Protein Smooth and Sleek Shampoo, 28 oz", "Shampoo, botella grande para los tres", "4.84"]]], ["Opcionales para enero", [["Ziploc Storage Bags Quart, 50", "Proteger celulares en atracciones de agua", "6.92"], ["ChapStick Moisture + SPF 15, 3", "Labios secos por el frío", "3.88"], ["Purell gel antibacterial, 1 oz", "Para el bolso", "1.67"]]]]};
+function pintarCompras(){
+  const K = LS + "compras", hechos = new Set((ls.get(K) || "").split("|").filter(Boolean));
+  let total = 0, h = `<h3>🛒 Compras en Walmart</h3><div class="card"><b>${esc(COMPRAS.tienda)}</b><div class="n" style="color:var(--ink2);font-size:12px;margin-top:4px">Precios de walmart.com en diciembre 2026, sin impuesto. El pasillo lo muestra la app de Walmart con esta tienda elegida. Leer la etiqueta de cada medicamento.</div></div>`;
+  COMPRAS.grupos.forEach(([g, items]) => {
+    h += `<h3>${esc(g)}</h3><div class="card">` + items.map(([n, d, p]) => { total += +p; const id = n.slice(0, 40);
+      return `<label class="lugar" style="cursor:pointer"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-c="${esc(id)}"${hechos.has(id) ? " checked" : ""} style="width:20px;height:20px;margin-top:2px;flex-shrink:0"><div><b>${esc(n)}</b><small style="display:block;color:var(--ink2)">${esc(d)}</small></div></div><span style="white-space:nowrap;font-weight:600">US$${esc(p)}</span></label>`; }).join("") + `</div>`;
+  });
+  h += `<p class="pie">Total estimado: US$${total.toFixed(2)} (esenciales US$63.32 + opcionales US$12.47). Marque lo que ya compró; se guarda en este teléfono.</p>`;
+  const v = $("#vCompras"); v.innerHTML = h;
+  v.onchange = e => { const c = e.target.closest("input[data-c]"); if (!c) return; c.checked ? hechos.add(c.dataset.c) : hechos.delete(c.dataset.c); ls.set(K, [...hechos].join("|")); };
+}
 function pintarMas(){
   $("#vMas").innerHTML = `<h3>Teléfonos</h3><div class="card">${V.contactos.map(c=>`<div class="lugar"><b>${esc(c.n)}</b>${/\d/.test(c.t)?`<a class="btnmap" href="tel:${c.t.replace(/[^+\d]/g,"")}">${esc(c.t)}</a>`:`<span style="color:var(--ink2);font-size:13px;text-align:right">${esc(c.t)}</span>`}</div>`).join("")}</div>
   <h3>⚠️ Por confirmar</h3><div class="card">${lista(V.porConfirmar)}</div>
