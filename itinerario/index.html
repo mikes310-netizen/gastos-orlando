@@ -313,6 +313,12 @@ function pintarCompras(){
 }
 function pintarMas(){
   $("#vMas").innerHTML = `<h3>Teléfonos</h3><div class="card">${V.contactos.map(c=>`<div class="lugar"><b>${esc(c.n)}</b>${/\d/.test(c.t)?`<a class="btnmap" href="tel:${c.t.replace(/[^+\d]/g,"")}">${esc(c.t)}</a>`:`<span style="color:var(--ink2);font-size:13px;text-align:right">${esc(c.t)}</span>`}</div>`).join("")}</div>
+  <h3>🩺 Seguro de viaje: Protege Tu Viaje</h3><div class="card">
+    <div class="lugar"><b>Emergencias desde EE. UU. (español, cobro revertido)</b><a class="btnmap" href="tel:+19148268771">+1 (914) 826-8771</a></div>
+    <div class="lugar"><b>WhatsApp de atención</b><a class="btnmap" href="https://wa.me/34651348695">+34 651 34 86 95</a></div>
+    <div class="lugar"><b>Correo</b><a class="btnmap" href="mailto:emergencias@protegetuviaje.com">emergencias@protegetuviaje.com</a></div>
+    <div class="n" style="color:var(--ink2);font-size:13px;margin-top:6px">Si hay riesgo de vida, llamar al 911 primero y avisar al seguro después. En otro caso, llamar dentro de las primeras 24 horas y pedir autorización antes de pagar. El número de certificado de cada persona está en la guía.</div>
+  </div>
   <h3>⚠️ Por confirmar</h3><div class="card">${lista(V.porConfirmar)}</div>
   <p class="pie">Códigos de reserva, confirmaciones y boletos: en la guía privada y en los correos. Esta app no los guarda.</p>
   ${PAQUETE.ct?`<p class="pie"><button class="chip" style="border:0" onclick="ls.del('${LS}llave');location.reload()">Cerrar sesión en este teléfono</button></p>`:""}`;
