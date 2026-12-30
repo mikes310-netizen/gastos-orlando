@@ -103,11 +103,34 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink2)
 
 /* Navegación */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs .in{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:560px;width:100%}
+nav.tabs .in{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));max-width:560px;width:100%}
 nav.tabs button{border:0;background:transparent;padding:9px 0 10px;font-size:11px;color:var(--ink2);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs button .ic{font-size:20px;line-height:1}
 nav.tabs button.activa{color:var(--brand);font-weight:700}
 .fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:76px;z-index:7;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(240,138,36,.45)}
+
+
+/* Lista de compras */
+.l-resumen .fila{display:flex;justify-content:space-between;align-items:baseline}
+.barra.mala i{background:var(--exc)}
+.rojo{color:var(--exc)}
+.l-aviso{background:var(--imp-bg);color:#6b4e00;border-radius:12px;padding:8px 10px;font-size:13px;margin:8px 0 4px}
+.card.l-aviso{margin:0 0 10px}
+.l-listas{margin:4px 0 8px}
+.l-filtros{display:grid;grid-template-columns:1fr;gap:6px;margin-bottom:8px}
+.l-filtros select{padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:14px}
+.l-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.l-item:last-child{border-bottom:0}
+.l-check{flex:0 0 30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:800;color:#fff}
+.l-item.ok .l-check{background:#2e7d4f;border-color:#2e7d4f}
+.l-item.no .l-check{background:#999;border-color:#999}
+.l-item.ok .l-txt b,.l-item.no .l-txt b{text-decoration:line-through;color:var(--ink2)}
+.l-txt{flex:1;min-width:0}.l-txt b{display:block}.l-txt small{color:var(--ink2);font-size:12px}
+.l-der{text-align:right}.l-der b{display:block}
+.l-prio{font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px}
+.l-prio.p0{background:#e3efe7;color:#1f5f3a}.l-prio.p1{background:var(--imp-bg);color:#6b4e00}.l-prio.p2{background:#f1e6f5;color:#5d2a73}
+.l-grupo .fila{display:flex;justify-content:space-between;align-items:center}
+.l-ancho{width:100%;margin-bottom:10px}
 
 /* Formulario */
 .velo{position:fixed;inset:0;background:rgba(15,20,30,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -211,6 +234,7 @@ details.mas summary{font-size:14px;color:var(--brand2);font-weight:700;cursor:po
     <section id="v-rubros" class="vista"></section>
     <section id="v-dias" class="vista"></section>
     <section id="v-movs" class="vista"></section>
+    <section id="v-lista" class="vista"></section>
     <section id="v-trad" class="vista">
 <style>
 /* Módulo Traductor v2 · estilos propios (prefijo tr-) */
@@ -788,6 +812,7 @@ body.en-trad #fab{display:none}
     <button type="button" data-v="rubros"><span class="ic">▤</span>Rubros</button>
     <button type="button" data-v="dias"><span class="ic">▦</span>Días</button>
     <button type="button" data-v="movs"><span class="ic">≡</span>Movimientos</button>
+    <button type="button" data-v="lista"><span class="ic">🛒</span>Lista</button>
     <button type="button" data-v="trad"><span class="ic">🗣</span>Traducir</button>
     <button type="button" data-v="calc"><span class="ic">÷</span>Calcular</button>
   </div></nav>
@@ -857,6 +882,8 @@ body.en-trad #fab{display:none}
     </div>
   </div>
 </div>
+
+<div id="l-velo" class="velo oculto"><div class="hoja" id="l-hoja" role="dialog"></div></div>
 
 <div id="toast" class="toast oculto"></div>
 
@@ -1154,7 +1181,7 @@ body.en-trad #fab{display:none}
   'use strict';
   var C = window.CALC;
   var CLAVE = 'orl27.hoja.v1';
-  var VERSION = '2.1.0';
+  var VERSION = '2.2.0';
 
   var estado = {
     pin: '', quien: '', datos: null, pendientes: [], ultimaSync: '',
@@ -1923,10 +1950,337 @@ body.en-trad #fab{display:none}
     sincronizar();
   }
 
-  window.APP = { estado: estado, sincronizar: sincronizar, resumen: resumen, dinero: dinero };
+  window.APP = { estado: estado, sincronizar: sincronizar, resumen: resumen, dinero: dinero, guardarLocal: guardarLocal, pintar: pintar, toast: toast };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
 
 </script>
+<script>
+/* Lista de compras: listas por persona, regalos por persona, totales con impuesto y aduana.
+   Usa window.APP (app de gastos). Si la hoja todavía no tiene la actualización, guarda en este teléfono. */
+(function () {
+  'use strict';
+  var IMP = 0.065, FRANQUICIA = 500;
+  var CLAVE = 'orl27-lista';
+  var RUBRO = 'Compras / Outlets';
+  var TIENDAS = ['International Premium Outlets', 'Ross', 'T.J. Maxx', 'Burlington', 'Target', 'Walmart', 'Parques', 'Otra'];
+  var PRIORIDADES = ['Necesario', 'Si alcanza', 'Antojo'];
+  var ESTADOS = ['Pendiente', 'Comprado', 'No se consiguió'];
+
+  var L = { items: [], pend: [], servidor: true, lista: '', tienda: '', filtro: 'Pendiente', ocupado: false };
+
+  function A() { return window.APP; }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^\d,.\-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) ? n : 0; }
+  function dinero(n) { return A() && A().dinero ? A().dinero(n) : '$' + r2(n).toFixed(2); }
+  function hoy() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function id() { return 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  /* ---------- Reglas (sin pantalla; se prueban aparte) ---------- */
+  function listasDe(quien) {
+    if (quien === 'Papá') return ['Papá', 'Ari', 'Regalos Papá'];
+    if (quien === 'Mamá') return ['Mamá', 'Ari', 'Regalos Mamá'];
+    if (quien === 'Ari') return ['Ari'];
+    return [];
+  }
+  function duenoDe(lista) { return lista.indexOf('Regalos ') === 0 ? lista.slice(8) : lista; }
+  function esRegalos(lista) { return lista.indexOf('Regalos ') === 0; }
+  function estimado(it) { return r2((Number(it.precio) || 0) * (Number(it.cantidad) || 1)); }
+  function conImpuesto(n) { return r2(n * (1 + IMP)); }
+  function totalesPersona(items, persona) {
+    var t = { comprado: 0, pendiente: 0, porPrioridad: { 'Necesario': 0, 'Si alcanza': 0, 'Antojo': 0 }, n: 0, nComprados: 0 };
+    items.forEach(function (it) {
+      if (it.tipo === 'presupuesto' || duenoDe(it.lista) !== persona) return;
+      t.n++;
+      if (it.estado === 'Comprado') { t.comprado += Number(it.real) || conImpuesto(estimado(it)); t.nComprados++; }
+      else if (it.estado !== 'No se consiguió') {
+        var v = conImpuesto(estimado(it)); t.pendiente += v;
+        t.porPrioridad[it.prioridad || 'Necesario'] = (t.porPrioridad[it.prioridad || 'Necesario'] || 0) + v;
+      }
+    });
+    t.comprado = r2(t.comprado); t.pendiente = r2(t.pendiente); t.proyectado = r2(t.comprado + t.pendiente);
+    return t;
+  }
+  function regalosPorPersona(items, lista) {
+    var g = {};
+    items.forEach(function (it) {
+      if (it.lista !== lista) return;
+      var k = (it.para || 'Sin nombre').trim() || 'Sin nombre';
+      g[k] = g[k] || { para: k, presupuesto: 0, idPres: '', gasto: 0, items: [] };
+      if (it.tipo === 'presupuesto') { g[k].presupuesto = Number(it.precio) || 0; g[k].idPres = it.id; }
+      else { g[k].items.push(it); if (it.estado !== 'No se consiguió') g[k].gasto += it.estado === 'Comprado' ? (Number(it.real) || conImpuesto(estimado(it))) : conImpuesto(estimado(it)); }
+    });
+    return Object.keys(g).sort().map(function (k) { g[k].gasto = r2(g[k].gasto); return g[k]; });
+  }
+  window.LISTA_REGLAS = { listasDe: listasDe, duenoDe: duenoDe, totalesPersona: totalesPersona, regalosPorPersona: regalosPorPersona, estimado: estimado, conImpuesto: conImpuesto, num: num };
+
+  /* ---------- Guardado ---------- */
+  function guardarLocal() { try { localStorage.setItem(CLAVE, JSON.stringify({ items: L.items, pend: L.pend, servidor: L.servidor })); } catch (e) { /* nada */ } }
+  function cargarLocal() { try { var s = JSON.parse(localStorage.getItem(CLAVE) || '{}'); L.items = s.items || []; L.pend = s.pend || []; L.servidor = s.servidor !== false; } catch (e) { /* nada */ } }
+
+  function llamar(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (!window.API_URL) return Promise.reject(new Error('sin servidor'));
+    return fetch(window.API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+      .then(function (r) { if (!r.ok) throw new Error('sin servidor'); return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || 'Error del servidor'); return j.data; });
+  }
+  var sync = null;
+  function sincronizar() {
+    if (sync) return sync;
+    var pin = A() && A().estado.pin; if (!pin) return Promise.resolve();
+    sync = (function enviar() {
+      if (L.pend.length) {
+        var op = L.pend[0];
+        var p = op.accion === 'eliminar' ? llamar('eliminarArticulo', pin, op.id) : llamar('guardarArticulo', pin, op.art);
+        return p.then(function (items) { L.pend.shift(); L.items = items; guardarLocal(); return enviar(); });
+      }
+      return llamar('obtenerLista', pin).then(function (items) { L.items = items; });
+    })().then(function () { L.servidor = true; guardarLocal(); pintar(); })
+      .catch(function (e) {
+        if (/no permitida/i.test(String(e && e.message))) { L.servidor = false; guardarLocal(); pintar(); }
+      }).then(function () { sync = null; });
+    return sync;
+  }
+  function aplicarLocal(op) {
+    if (op.accion === 'eliminar') L.items = L.items.filter(function (x) { return x.id !== op.id; });
+    else { var i = L.items.findIndex(function (x) { return x.id === op.art.id; }); if (i >= 0) L.items[i] = op.art; else L.items.push(op.art); }
+    L.pend = L.pend.filter(function (p) { return (p.accion === 'eliminar' ? p.id : p.art.id) !== (op.accion === 'eliminar' ? op.id : op.art.id); });
+    L.pend.push(op); guardarLocal(); pintar(); sincronizar();
+  }
+
+  /* ---------- Gasto en la app al marcar comprado ---------- */
+  function rubroCompras() {
+    var d = A().estado.datos; var rs = (d && d.rubros) || [];
+    if (rs.some(function (r) { return r.nombre === RUBRO; })) return RUBRO;
+    var x = rs.filter(function (r) { return /compra/i.test(r.nombre); })[0];
+    return x ? x.nombre : '';
+  }
+  function enlazarGasto(art) {
+    var app = A(); if (!app || !app.estado) return art;
+    var est = app.estado;
+    if (art.estado === 'Comprado' && Number(art.real) > 0) {
+      var rubro = rubroCompras(); if (!rubro) return art;
+      var mov = {
+        id: art.movId || ('M' + art.id), fecha: art.fechaCompra || hoy(), rubro: rubro,
+        descripcion: (art.articulo + (esRegalos(art.lista) && art.para ? ' (regalo para ' + art.para + ')' : '')).slice(0, 120),
+        tipo: 'Compra', monto: r2(art.real), estado: 'Pagado', medio: 'Tarjeta', notas: 'Desde la lista de compras',
+        persona: duenoDe(art.lista), actualizado: new Date().toISOString(), registro: est.quien || '', categoria: 'Compras'
+      };
+      art.movId = mov.id; art.fechaCompra = mov.fecha;
+      est.pendientes = est.pendientes.filter(function (op) { return !(op.accion === 'guardar' && op.mov.id === mov.id); });
+      est.pendientes.push({ accion: 'guardar', mov: mov });
+    } else if (art.movId) {
+      var mid = art.movId;
+      est.pendientes = est.pendientes.filter(function (op) { return !(op.accion === 'guardar' && op.mov.id === mid); });
+      if (est.datos && (est.datos.movimientos || []).some(function (m) { return m.id === mid; })) est.pendientes.push({ accion: 'eliminar', id: mid });
+      art.movId = ''; art.fechaCompra = '';
+    }
+    if (app.guardarLocal) app.guardarLocal();
+    if (app.pintar) app.pintar();
+    app.sincronizar();
+    return art;
+  }
+
+  /* ---------- Pantalla ---------- */
+  function barra(p, malo) { return '<div class="barra' + (malo ? ' mala' : '') + '"><i style="width:' + Math.min(100, Math.max(0, p * 100)).toFixed(1) + '%"></i></div>'; }
+  function topeDe(persona) {
+    try { var c = A().resumen().compras; var p = c && c.personas.filter(function (x) { return x.persona === persona; })[0]; return p ? p.base : 0; } catch (e) { return 0; }
+  }
+  function tarjetaPersona(persona) {
+    var t = totalesPersona(L.items, persona), tope = topeDe(persona);
+    var exceso = r2(t.proyectado - tope);
+    var h = '<div class="card l-resumen"><div class="fila"><b>' + esc(persona) + (persona === A().estado.quien ? ' (usted)' : '') + '</b><span class="sub">tope ' + dinero(tope) + '</span></div>' +
+      barra(tope > 0 ? t.proyectado / tope : 0, exceso > 0) +
+      '<div class="grid3"><div class="dato"><span>Comprado</span><b>' + dinero(t.comprado) + '</b></div>' +
+      '<div class="dato"><span>Por comprar</span><b>' + dinero(t.pendiente) + '</b></div>' +
+      '<div class="dato"><span>' + (exceso > 0 ? 'Se pasa' : 'Sobra') + '</span><b class="' + (exceso > 0 ? 'rojo' : '') + '">' + dinero(Math.abs(exceso)) + '</b></div></div>';
+    if (exceso > 0) {
+      var a = t.porPrioridad['Antojo'], s = t.porPrioridad['Si alcanza'];
+      h += '<p class="l-aviso">Para no pasarse, quiten primero: antojos ' + dinero(a) + ' y «si alcanza» ' + dinero(s) + '.</p>';
+    }
+    var adu = r2(FRANQUICIA - t.comprado);
+    h += '<div class="sub">Aduana CR: lleva ' + dinero(t.comprado) + ' de ' + dinero(FRANQUICIA) + (adu < 0 ? ' · <b class="rojo">pasa por ' + dinero(-adu) + ': guardar facturas</b>' : '') + '</div></div>';
+    return h;
+  }
+  function filaItem(it) {
+    var tags = [];
+    if (it.talla) tags.push('talla ' + esc(it.talla));
+    if (it.tienda) tags.push(esc(it.tienda));
+    if (esRegalos(it.lista) && it.para) tags.push('para ' + esc(it.para));
+    var prio = it.prioridad || 'Necesario';
+    var monto = it.estado === 'Comprado' ? dinero(it.real) : dinero(estimado(it));
+    return '<div class="l-item ' + (it.estado === 'Comprado' ? 'ok' : it.estado === 'No se consiguió' ? 'no' : '') + '" data-id="' + esc(it.id) + '">' +
+      '<button type="button" class="l-check" data-ok="' + esc(it.id) + '" aria-label="Marcar comprado">' + (it.estado === 'Comprado' ? '✓' : it.estado === 'No se consiguió' ? '✕' : '') + '</button>' +
+      '<div class="l-txt"><b>' + (Number(it.cantidad) > 1 ? esc(it.cantidad) + ' × ' : '') + esc(it.articulo) + '</b><small>' + tags.join(' · ') + '</small></div>' +
+      '<div class="l-der"><b>' + monto + '</b><span class="l-prio p' + PRIORIDADES.indexOf(prio) + '">' + esc(prio) + '</span></div></div>';
+  }
+  function pintar() {
+    var v = $('#v-lista'); if (!v || !A() || !A().estado.pin) return;
+    var quien = A().estado.quien, listas = listasDe(quien);
+    if (!listas.length) { v.innerHTML = '<div class="vacio">Elija en Ajustes de quién es este teléfono.</div>'; return; }
+    if (listas.indexOf(L.lista) < 0) L.lista = listas[0];
+    var h = '';
+    if (!L.servidor) h += '<div class="card l-aviso">La hoja todavía no tiene la lista de compras. Lo que anote se guarda en este teléfono y se envía cuando se instale la actualización.</div>';
+    var personas = listas.filter(function (l) { return !esRegalos(l); });
+    personas.forEach(function (p) { h += tarjetaPersona(p); });
+    h += '<div class="seg l-listas">' + listas.map(function (l) { return '<button type="button" data-lista="' + esc(l) + '"' + (l === L.lista ? ' class="on"' : '') + '>' + esc(esRegalos(l) ? '🎁 Regalos' : l) + '</button>'; }).join('') + '</div>';
+    h += '<div class="l-filtros"><div class="seg">' + ['Pendiente', 'Comprado', 'Todos'].map(function (f) { return '<button type="button" data-f="' + f + '"' + (L.filtro === f ? ' class="on"' : '') + '>' + (f === 'Pendiente' ? 'Por comprar' : f === 'Comprado' ? 'Comprados' : 'Todos') + '</button>'; }).join('') + '</div>' +
+      '<select id="l-tienda" aria-label="Filtrar por tienda"><option value="">Todas las tiendas</option>' + TIENDAS.map(function (t) { return '<option' + (L.tienda === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>';
+    var its = L.items.filter(function (it) {
+      if (it.lista !== L.lista || it.tipo === 'presupuesto') return false;
+      if (L.filtro === 'Pendiente' && it.estado !== 'Pendiente') return false;
+      if (L.filtro === 'Comprado' && it.estado !== 'Comprado') return false;
+      if (L.tienda && it.tienda !== L.tienda) return false;
+      return true;
+    });
+    if (esRegalos(L.lista)) {
+      var grupos = regalosPorPersona(L.items, L.lista);
+      h += '<button type="button" class="btn sec l-ancho" id="l-nueva-persona">+ Persona a quien regalar</button>';
+      if (!grupos.length) h += '<div class="vacio">Agregue a quién le quiere traer algo y cuánto quiere gastar.</div>';
+      grupos.forEach(function (g) {
+        var vis = g.items.filter(function (it) { return its.indexOf(it) >= 0; });
+        var pasa = g.presupuesto > 0 && g.gasto > g.presupuesto;
+        h += '<div class="card l-grupo"><div class="fila"><b>🎁 ' + esc(g.para) + '</b><button type="button" class="enlace" data-pres="' + esc(g.para) + '">' + (g.presupuesto ? 'Tope ' + dinero(g.presupuesto) : 'Poner tope') + '</button></div>' +
+          (g.presupuesto ? barra(g.gasto / g.presupuesto, pasa) + '<div class="sub">' + dinero(g.gasto) + ' de ' + dinero(g.presupuesto) + (pasa ? ' · <b class="rojo">se pasa</b>' : '') + '</div>' : '') +
+          vis.map(filaItem).join('') +
+          '<button type="button" class="enlace" data-nuevo-para="' + esc(g.para) + '">+ Idea de regalo</button></div>';
+      });
+    } else {
+      h += its.length ? '<div class="card">' + its.map(filaItem).join('') + '</div>' : '<div class="vacio">' + (L.filtro === 'Comprado' ? 'Todavía no hay nada comprado.' : 'Nada por comprar en esta lista. Toque + para agregar.') + '</div>';
+    }
+    h += '<p class="pie">Precios estimados sin impuesto; los totales suman el 6,5 %. Al marcar algo como comprado, el gasto entra solo a «' + RUBRO + '».</p>';
+    v.innerHTML = h;
+  }
+
+  /* ---------- Formulario ---------- */
+  var f = null;
+  function segHtml(idSeg, ops, val) { return '<div class="seg" id="' + idSeg + '">' + ops.map(function (o) { return '<button type="button" data-v="' + esc(o) + '"' + (o === val ? ' class="on"' : '') + '>' + esc(o) + '</button>'; }).join('') + '</div>'; }
+  function abrir(it, para) {
+    var nuevo = !it;
+    f = it ? JSON.parse(JSON.stringify(it)) : { id: id(), lista: L.lista, tipo: 'articulo', articulo: '', para: para || '', cantidad: 1, talla: '', precio: '', tienda: '', prioridad: 'Necesario', estado: 'Pendiente', real: '', notas: '' };
+    var reg = esRegalos(f.lista);
+    var tiendaOtra = f.tienda && TIENDAS.indexOf(f.tienda) < 0;
+    $('#l-hoja').innerHTML =
+      '<h3>' + (nuevo ? (reg ? 'Nueva idea de regalo' : 'Agregar a la lista de ' + esc(f.lista)) : 'Editar') + '</h3>' +
+      '<label class="campo" for="l-art">Qué</label><input id="l-art" maxlength="80" placeholder="Ej.: jeans, tenis, camisas para el trabajo" value="' + esc(f.articulo) + '">' +
+      (reg ? '<label class="campo" for="l-para">Para quién</label><input id="l-para" maxlength="40" value="' + esc(f.para) + '">' : '') +
+      '<div class="dos"><div><label class="campo" for="l-cant">Cantidad</label><input id="l-cant" inputmode="numeric" value="' + esc(f.cantidad) + '"></div>' +
+      '<div><label class="campo" for="l-talla">Talla</label><input id="l-talla" maxlength="15" value="' + esc(f.talla) + '"></div></div>' +
+      '<label class="campo" for="l-precio">Precio estimado por unidad (sin impuesto)</label><input id="l-precio" inputmode="decimal" placeholder="$0,00" value="' + esc(f.precio === '' ? '' : String(f.precio).replace('.', ',')) + '">' +
+      '<label class="campo" for="l-tienda-f">Dónde</label><select id="l-tienda-f"><option value="">Sin decidir</option>' + TIENDAS.map(function (t) { return '<option' + ((t === f.tienda || (t === 'Otra' && tiendaOtra)) ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+      '<input id="l-tienda-otra" class="' + (tiendaOtra ? '' : 'oculto') + '" maxlength="40" placeholder="Nombre de la tienda" value="' + esc(tiendaOtra ? f.tienda : '') + '">' +
+      '<label class="campo">Prioridad</label>' + segHtml('l-prio', PRIORIDADES, f.prioridad) +
+      '<label class="campo">Estado</label>' + segHtml('l-estado', ESTADOS, f.estado) +
+      '<div id="l-real-box" class="' + (f.estado === 'Comprado' ? '' : 'oculto') + '"><label class="campo" for="l-real">Total pagado (con impuesto)</label><input id="l-real" inputmode="decimal" placeholder="$0,00" value="' + esc(f.real === '' ? '' : String(f.real).replace('.', ',')) + '"></div>' +
+      '<label class="campo" for="l-notas">Notas</label><input id="l-notas" maxlength="150" placeholder="Color, marca, modelo…" value="' + esc(f.notas) + '">' +
+      '<p id="l-error" class="error"></p>' +
+      '<div class="acciones">' + (nuevo ? '' : '<button id="l-borrar" class="btn peligro" type="button">Eliminar</button>') +
+      '<button id="l-cancelar" class="btn sec" type="button">Cancelar</button><button id="l-guardar" class="btn prim" type="button">Guardar</button></div>';
+    $('#l-velo').classList.remove('oculto');
+    if (nuevo) setTimeout(function () { $('#l-art').focus(); }, 60);
+  }
+  function abrirPresupuesto(para) {
+    var g = para ? regalosPorPersona(L.items, L.lista).filter(function (x) { return x.para === para; })[0] : null;
+    f = { modo: 'pres', para: para || '', idPres: g ? g.idPres : '', monto: g ? g.presupuesto : '' };
+    $('#l-hoja').innerHTML = '<h3>' + (para ? 'Tope para ' + esc(para) : 'Persona a quien regalar') + '</h3>' +
+      '<label class="campo" for="l-p-para">Nombre</label><input id="l-p-para" maxlength="40" value="' + esc(f.para) + '"' + (para ? ' disabled' : '') + '>' +
+      '<label class="campo" for="l-p-monto">Cuánto quiere gastar (con impuesto)</label><input id="l-p-monto" inputmode="decimal" placeholder="$0,00" value="' + esc(f.monto === '' ? '' : String(f.monto).replace('.', ',')) + '">' +
+      '<p id="l-error" class="error"></p><div class="acciones"><button id="l-cancelar" class="btn sec" type="button">Cancelar</button><button id="l-guardar" class="btn prim" type="button">Guardar</button></div>';
+    $('#l-velo').classList.remove('oculto');
+    setTimeout(function () { $(para ? '#l-p-monto' : '#l-p-para').focus(); }, 60);
+  }
+  function cerrar() { $('#l-velo').classList.add('oculto'); f = null; }
+  function guardar() {
+    if (!f) return;
+    if (f.modo === 'pres') {
+      var nombre = ($('#l-p-para').value || '').trim(), m = num($('#l-p-monto').value);
+      if (!nombre) { $('#l-error').textContent = 'Escriba el nombre.'; return; }
+      var art = { id: f.idPres || id(), lista: L.lista, tipo: 'presupuesto', articulo: 'Tope de regalo', para: nombre, cantidad: 1, talla: '', precio: r2(m), tienda: '', prioridad: '', estado: 'Pendiente', real: '', notas: '', actualizado: new Date().toISOString() };
+      cerrar(); aplicarLocal({ accion: 'guardar', art: art }); return;
+    }
+    f.articulo = ($('#l-art').value || '').trim();
+    if ($('#l-para')) f.para = ($('#l-para').value || '').trim();
+    f.cantidad = Math.max(1, Math.round(num($('#l-cant').value) || 1));
+    f.talla = ($('#l-talla').value || '').trim();
+    f.precio = r2(num($('#l-precio').value));
+    var t = $('#l-tienda-f').value; f.tienda = t === 'Otra' ? (($('#l-tienda-otra').value || '').trim() || 'Otra') : t;
+    f.notas = ($('#l-notas').value || '').trim();
+    f.real = f.estado === 'Comprado' ? r2(num($('#l-real').value)) : '';
+    if (!f.articulo) { $('#l-error').textContent = 'Escriba qué es.'; return; }
+    if (esRegalos(f.lista) && !f.para) { $('#l-error').textContent = 'Escriba para quién es.'; return; }
+    if (f.estado === 'Comprado' && !(f.real > 0)) { $('#l-error').textContent = 'Escriba cuánto pagó en total.'; return; }
+    f.actualizado = new Date().toISOString();
+    var art2 = enlazarGasto(f);
+    cerrar(); aplicarLocal({ accion: 'guardar', art: art2 });
+    A() && A().toast && A().toast(art2.estado === 'Comprado' ? 'Comprado: ' + dinero(art2.real) + ' anotado en gastos' : 'Guardado en la lista');
+  }
+  var tocado = 0;
+  function borrar() {
+    if (!f) return;
+    if (Date.now() - tocado > 3000) { tocado = Date.now(); $('#l-borrar').textContent = '¿Seguro? Toque otra vez'; return; }
+    var art = f; art.estado = 'Pendiente'; enlazarGasto(art);
+    cerrar(); aplicarLocal({ accion: 'eliminar', id: art.id });
+  }
+
+  /* ---------- Arranque ---------- */
+  function iniciar() {
+    if (!A() || !$('#v-lista')) return;
+    cargarLocal();
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      var tab = t.closest('nav.tabs button');
+      if (tab) {
+        var fab = $('#fab');
+        if (tab.getAttribute('data-v') === 'lista') { fab.dataset.modo = 'lista'; fab.setAttribute('aria-label', 'Agregar a la lista'); pintar(); sincronizar(); }
+        else { fab.dataset.modo = ''; fab.setAttribute('aria-label', 'Nuevo gasto'); }
+        return;
+      }
+      if (t.closest('#v-lista')) {
+        var b;
+        if ((b = t.closest('[data-lista]'))) { L.lista = b.getAttribute('data-lista'); pintar(); return; }
+        if ((b = t.closest('[data-f]'))) { L.filtro = b.getAttribute('data-f'); pintar(); return; }
+        if ((b = t.closest('[data-ok]'))) {
+          var it = L.items.filter(function (x) { return x.id === b.getAttribute('data-ok'); })[0];
+          if (it) { abrir(it); if (it.estado !== 'Comprado') { $('#l-estado [data-v="Comprado"]').click(); } }
+          return;
+        }
+        if ((b = t.closest('[data-pres]'))) { abrirPresupuesto(b.getAttribute('data-pres')); return; }
+        if ((b = t.closest('[data-nuevo-para]'))) { abrir(null, b.getAttribute('data-nuevo-para')); return; }
+        if (t.closest('#l-nueva-persona')) { abrirPresupuesto(''); return; }
+        if ((b = t.closest('.l-item'))) { var it2 = L.items.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]; if (it2) abrir(it2); return; }
+      }
+      if (t.closest('#l-hoja')) {
+        var s = t.closest('#l-prio button, #l-estado button');
+        if (s && f) {
+          var grupo = s.parentNode;
+          Array.prototype.forEach.call(grupo.children, function (x) { x.classList.toggle('on', x === s); });
+          if (grupo.id === 'l-prio') f.prioridad = s.getAttribute('data-v');
+          else { f.estado = s.getAttribute('data-v'); $('#l-real-box').classList.toggle('oculto', f.estado !== 'Comprado'); if (f.estado === 'Comprado') setTimeout(function () { var r = $('#l-real'); if (r && !r.value) { r.value = String(conImpuesto(estimado({ precio: num($('#l-precio').value), cantidad: num($('#l-cant').value) || 1 }))).replace('.', ','); } r && r.focus(); }, 40); }
+          return;
+        }
+        if (t.closest('#l-guardar')) { guardar(); return; }
+        if (t.closest('#l-cancelar')) { cerrar(); return; }
+        if (t.closest('#l-borrar')) { borrar(); return; }
+      }
+      if (t.id === 'l-velo') cerrar();
+    }, true);
+    document.addEventListener('change', function (e) {
+      if (e.target.id === 'l-tienda') { L.tienda = e.target.value; pintar(); }
+      if (e.target.id === 'l-tienda-f') $('#l-tienda-otra').classList.toggle('oculto', e.target.value !== 'Otra');
+    });
+    // El botón + abre la lista cuando se está en esa pestaña.
+    $('#fab').addEventListener('click', function (e) {
+      if (this.dataset.modo === 'lista') { e.stopImmediatePropagation(); if (esRegalos(L.lista)) abrirPresupuesto(''); else abrir(null); }
+    }, true);
+    window.addEventListener('online', sincronizar);
+    if (A().estado.pin) sincronizar();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else setTimeout(iniciar, 0);
+})();
+</script>
+
 </body>
 </html>
